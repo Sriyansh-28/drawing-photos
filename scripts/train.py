@@ -17,6 +17,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from drawing_photos.detector import build_model, to_tensor
+from drawing_photos.distort import distort
 from drawing_photos.folds import FOLDS, check_no_leak, train_drawings
 from drawing_photos.labels import CLASSES, Drawing, load_drawing, load_folder, load_image
 from drawing_photos.tiles import WINDOW, boxes_in_window, crop, to_sheet_size
@@ -27,8 +28,10 @@ Sample = tuple[torch.Tensor, dict[str, torch.Tensor]]
 class RandomWindows(Dataset[Sample]):
     """Random windows from the training sheets."""
 
-    def __init__(self, real: list[Drawing], generated: list[Drawing], length: int) -> None:
+    def __init__(self, real: list[Drawing], generated: list[Drawing], length: int,
+                 photo_like: bool) -> None:
         self.length = length
+        self.photo_like = photo_like
         self.groups = [[self._load(d) for d in group] for group in (real, generated)]
 
     @staticmethod
@@ -58,6 +61,8 @@ class RandomWindows(Dataset[Sample]):
             tile = np.rot90(tile)
             x1, y1, x2, y2 = kept.T
             kept = np.stack([y1, tile.shape[0] - x2, y2, tile.shape[0] - x1], axis=1)
+        if self.photo_like and rng.random() < 0.8:  # keep one in five clean
+            tile, kept = distort(tile, kept, np.random.default_rng(index))
         target = {
             "boxes": torch.from_numpy(kept.copy()).float().reshape(-1, 4),
             "labels": torch.from_numpy(classes[source]).long(),
@@ -72,6 +77,7 @@ def main() -> None:
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--steps", type=int, default=4000)
     parser.add_argument("--batch", type=int, default=4)
+    parser.add_argument("--photo-like", action="store_true", help="for measurement 4")
     parser.add_argument("--workers", type=int, default=2)
     args = parser.parse_args()
 
@@ -83,7 +89,7 @@ def main() -> None:
     generated = [d for part in ("synthetic", "dataset_pid") for d in load_folder(args.data / part)]
     print(f"fold {args.fold}: {len(real)} real and {len(generated)} generated drawings, {device}")
 
-    windows = RandomWindows(real, generated, args.steps * args.batch)
+    windows = RandomWindows(real, generated, args.steps * args.batch, args.photo_like)
     loader = DataLoader(windows, args.batch, num_workers=args.workers,
                         collate_fn=lambda samples: tuple(zip(*samples, strict=True)))
     model = build_model().train().to(device)
