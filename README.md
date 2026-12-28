@@ -105,8 +105,9 @@ real drawings and half from generated ones in the same dataset.
   is BSD-3, so the code here can be MIT.
 - **Run tracking:** plain [CSV files](results/training), not MLflow. Six runs need no server, and
   a CSV shows up in the git history.
-- **On a laptop CPU:** exported to ONNX it finds the same symbols, and takes 2.16 s per window
-  against 3.77 s in PyTorch. A sheet has 36 windows ([timings](results/onnx.csv)).
+- **On a laptop CPU:** exported to ONNX it takes 2.16 s per window, against 3.77 s in PyTorch. A
+  sheet has 36 windows ([timings](results/onnx.csv)). Both found the same symbols in the 6 windows
+  of drawing 5 that I compared.
 
 ## What others did before, and what this adds
 
