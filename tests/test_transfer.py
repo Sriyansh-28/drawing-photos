@@ -1,0 +1,112 @@
+import cv2
+import numpy as np
+import pytest
+from fake_photo import fake_photo
+
+from drawing_photos.sheet import make_layout
+from drawing_photos.straighten import find_page, straighten
+from drawing_photos.transfer import (
+    apply,
+    find_markers,
+    fit,
+    hide_markers,
+    leftover_error,
+    move_boxes,
+    sheet_number,
+)
+
+WIDTH, HEIGHT = 2604, 1744
+KINDS = {
+    "flat": {},
+    "angle": {"tilt": 45, "turn": 10, "fill": 0.7},
+    "shadow": {"shadow": True, "turn": -4},
+    "far": {"fill": 0.45, "turn": 3},
+    "folded": {"fold": 12, "tilt": 8},
+}
+
+
+def drawing() -> np.ndarray:
+    image = np.full((HEIGHT, WIDTH, 3), 255, np.uint8)
+    for x in range(100, WIDTH, 250):
+        cv2.circle(image, (x, HEIGHT // 2), 30, (0, 0, 0), 2)
+    cv2.rectangle(image, (30, 30), (WIDTH - 30, HEIGHT - 30), (0, 0, 0), 4)
+    return image
+
+
+def boxes() -> np.ndarray:
+    low = np.random.default_rng(0).uniform(0, [WIDTH - 60, HEIGHT - 60], size=(200, 2))
+    return np.hstack([low, low + 40])
+
+
+@pytest.fixture(scope="module", params=KINDS)
+def photo(request):  # type: ignore[no-untyped-def]
+    picture, truth = fake_photo(drawing(), 7, **KINDS[request.param])
+    return request.param, picture, truth
+
+
+def test_boxes_land_where_they_should(photo) -> None:  # type: ignore[no-untyped-def]
+    kind, picture, truth = photo
+    markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+    assert sheet_number(markers) == 7
+    assert len(markers) == 16
+    layout = make_layout(7, WIDTH, HEIGHT)
+    mapping = fit(layout, markers, folded=kind == "folded")
+    moved = move_boxes(mapping, boxes())
+    expected = truth(boxes()[:, [0, 1, 2, 1, 2, 3, 0, 3]].reshape(-1, 2)).reshape(-1, 4, 2)
+    assert np.linalg.norm(moved - expected, axis=2).max() < 2
+    assert max(leftover_error(layout, markers, kind == "folded").values()) < 0.3
+
+
+def test_one_mapping_does_not_fit_a_folded_sheet() -> None:
+    picture, _ = fake_photo(drawing(), 7, **KINDS["folded"])
+    markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+    layout = make_layout(7, WIDTH, HEIGHT)
+    one = max(leftover_error(layout, markers, folded=False).values())
+    two = max(leftover_error(layout, markers, folded=True).values())
+    assert one > 5 * two
+
+
+def test_no_marker_is_left_after_painting(photo) -> None:  # type: ignore[no-untyped-def]
+    kind, picture, _ = photo
+    layout = make_layout(7, WIDTH, HEIGHT)
+    markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+    hidden = hide_markers(picture, layout, fit(layout, markers, kind == "folded"))
+    assert find_markers(cv2.cvtColor(hidden, cv2.COLOR_BGR2GRAY)) == {}
+
+
+def test_the_page_is_found_without_markers(photo) -> None:  # type: ignore[no-untyped-def]
+    kind, picture, truth = photo
+    layout = make_layout(7, WIDTH, HEIGHT)
+    markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+    hidden = hide_markers(picture, layout, fit(layout, markers, kind == "folded"))
+    page = find_page(hidden)
+    assert page is not None
+    gaps = np.linalg.norm(page[:, None] - truth(layout.page_corners)[None], axis=2).min(axis=0)
+    assert gaps.max() < 12  # in a picture 4000 pixels wide
+
+    result = straighten(hidden)
+    assert result is not None
+    corners = apply(result[1], truth(layout.page_corners))
+    height, width = result[0].shape[:2]
+    frame = np.array([[0, 0], [width, 0], [width, height], [0, height]])
+    turned = min(np.abs(corners - np.roll(frame, k, axis=0)).max() for k in (0, 2))
+    assert turned < 25  # upright or upside down, but never mirrored
+
+
+@pytest.mark.parametrize("tilt,turn,fold,shadow", [
+    (50, -30, 0, False), (45, 80, 0, False), (30, 45, 0, True), (35, 100, 10, True),
+])
+def test_the_page_is_found_from_harder_viewpoints(
+    tilt: float, turn: float, fold: float, shadow: bool
+) -> None:
+    picture, truth = fake_photo(drawing(), 7, tilt=tilt, turn=turn, fold=fold, shadow=shadow,
+                                fill=0.5)
+    page = find_page(picture)
+    assert page is not None
+    corners = truth(make_layout(7, WIDTH, HEIGHT).page_corners)
+    assert np.linalg.norm(page[:, None] - corners[None], axis=2).min(axis=0).max() < 12
+
+
+def test_no_page_is_invented_on_an_empty_table() -> None:
+    noise = np.random.default_rng(0).normal(60, 5, (3000, 4000, 3)).clip(0, 255).astype(np.uint8)
+    assert find_page(noise) is None

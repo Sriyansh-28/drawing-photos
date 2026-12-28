@@ -25,6 +25,7 @@ class Layout:
     page_size: np.ndarray  # paper width and height in pixels
     marker_size: int
     marker_corners: dict[int, np.ndarray]  # id -> (4, 2): clockwise from top left
+    number_corners: np.ndarray  # (4, 2): the area around the printed sheet number
 
     @property
     def page_corners(self) -> np.ndarray:
@@ -53,7 +54,8 @@ def make_layout(sheet: int, width: int, height: int) -> Layout:
     unit = np.array([[0, 0], [1, 0], [1, 1], [0, 1]]) * size
     first_id = sheet * MARKERS_PER_SHEET
     corners = {first_id + i: (unit + place).astype(float) for i, place in enumerate(places)}
-    return Layout(origin, page, size, corners)
+    number = np.array([[38, 8], [54, 8], [54, 18], [38, 18]]) * px_per_mm + origin
+    return Layout(origin, page, size, corners, number)
 
 
 def render_page(drawing: np.ndarray, sheet: int) -> np.ndarray:
