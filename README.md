@@ -101,6 +101,9 @@ A Faster R-CNN with a ResNet-50 from torchvision, started from COCO weights. It 
 purpose. Sheets are cut into overlapping windows. Half of the training windows come from the 8
 real drawings and half from generated ones in the same dataset.
 
+- **Weights:** all six detectors are
+  [on Kaggle](https://www.kaggle.com/datasets/sriyansh28/drawing-photos-weights), with an
+  [example notebook](https://www.kaggle.com/code/sriyansh28/find-symbols-on-an-engineering-drawing).
 - **Licence:** Ultralytics YOLO is AGPL-3.0, which would have covered this repo too. torchvision
   is BSD-3, so the code here can be MIT.
 - **Run tracking:** plain [CSV files](results/training), not MLflow. Six runs need no server, and

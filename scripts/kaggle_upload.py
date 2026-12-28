@@ -1,10 +1,11 @@
-"""Send folders to a private Kaggle dataset, so a notebook with a GPU can use them.
+"""Send folders to a Kaggle dataset, so a notebook with a GPU can use them.
 
     python scripts/kaggle_upload.py weights weights/clean weights/photo_like runs/example --user me
     python scripts/kaggle_upload.py photos runs/raw runs/straight --user me
 
-Add --new the first time. Later uploads replace what is there. Only weights and pictures are sent,
-and a picture with any metadata in it stops the upload.
+Add --new the first time, which makes a private dataset. Later uploads replace what is there and
+leave it private or public. Only weights and pictures are sent, and a picture with any metadata
+in it stops the upload.
 """
 
 import argparse
