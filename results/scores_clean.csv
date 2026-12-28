@@ -1,0 +1,10 @@
+photo_type,class,ap50,ap50_low,ap50_high,precision,recall,symbols,sheets
+clean,arrow,0.989,0.979,1.0,0.965,0.993,139,4
+clean,general,0.71,0.68,0.843,0.636,0.745,47,4
+clean,inlet/outlet,0.97,0.911,1.0,0.952,0.976,41,4
+clean,instrumentation,0.98,0.911,1.0,0.952,0.984,122,4
+clean,pump,0.277,0.168,0.406,1.0,0.182,11,4
+clean,tank,0.627,0.4,0.899,0.28,1.0,7,4
+clean,valve,0.999,0.996,1.0,0.983,0.983,60,4
+clean,mean of scored classes,0.879,0.854,0.923,0.795,0.947,416,4
+clean,mean of all 7 classes,0.793,0.767,0.855,0.824,0.837,427,4
