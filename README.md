@@ -122,6 +122,19 @@ real drawings and half from generated ones in the same dataset.
 I found no public test on real photos as of 27 December 2026. This repo adds a small one: 60 phone
 photos of 12 real drawings with checked labels.
 
+## Photos from the web
+
+I also looked for openly licensed photos of such drawings: on Wikimedia Commons, Flickr, Kaggle,
+Hugging Face, Zenodo and Roboflow. I found no set of phone photos of P&IDs. I did find ten single
+pictures: nine photos of related drawings, such as water and hydraulic schematics, and one scan of
+a printed P&ID. They are in [photos/web](photos/web), each with its
+[source and licence](photos/web/sources.csv).
+
+![Ten openly licensed pictures of drawings](docs/web_photos.jpg)
+
+**Nothing in the tables above comes from them.** They have no labels and no clean version to
+compare with.
+
 ## What this does not show
 
 - **12 drawings from one project is a small test.** They share one drawing style. Another

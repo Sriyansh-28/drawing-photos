@@ -5,6 +5,7 @@ phone model and every other piece of metadata stay behind.
 """
 
 from pathlib import Path
+from typing import BinaryIO
 
 import cv2
 import numpy as np
@@ -17,7 +18,7 @@ TYPES = ["flat", "angle", "shadow", "far", "folded"]
 RAW, OUT = Path("photos/raw"), Path("photos/images")
 
 
-def read_upright(path: Path) -> np.ndarray:
+def read_upright(path: Path | BinaryIO) -> np.ndarray:
     """Pixels as BGR. Phones store sideways pictures plus a note to turn them, so we turn them."""
     with Image.open(path) as image:
         return cv2.cvtColor(np.asarray(ImageOps.exif_transpose(image).convert("RGB")),
