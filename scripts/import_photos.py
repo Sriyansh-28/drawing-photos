@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
+from drawing_photos.metadata import has_metadata
 from drawing_photos.transfer import find_markers, sheet_number
 
 TYPES = ["flat", "angle", "shadow", "far", "folded"]
@@ -26,10 +27,9 @@ def read_upright(path: Path) -> np.ndarray:
 def save_clean(photo: np.ndarray, path: Path) -> None:
     """Write a JPEG made only from pixels, then make sure no metadata is in it."""
     cv2.imwrite(str(path), photo, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    with Image.open(path) as check:
-        if len(check.getexif()) or {"exif", "xmp", "comment", "icc_profile"} & set(check.info):
-            path.unlink()
-            raise RuntimeError(f"{path} still had metadata, so it was deleted")
+    if has_metadata(path):
+        path.unlink()
+        raise RuntimeError(f"{path} still had metadata, so it was deleted")
 
 
 def main() -> None:

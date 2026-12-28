@@ -75,6 +75,7 @@ downloads about 7 MB. To make the detections yourself:
 | Check 100 boxes by eye | `scripts/check_labels.py` | laptop |
 | Straighten | `scripts/straighten_photos.py` | laptop |
 | Find symbols | `scripts/kaggle_upload.py`, `scripts/kaggle_push.py predict_photos` | Kaggle, free GPU |
+| Pack the photo set with its card | `scripts/pack_photos.py` | laptop |
 
 ## How the photos got their labels
 

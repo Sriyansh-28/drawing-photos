@@ -13,13 +13,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image
-
-
-def check_no_metadata(path: Path) -> None:
-    with Image.open(path) as image:
-        if len(image.getexif()) or {"exif", "xmp", "comment"} & set(image.info):
-            raise SystemExit(f"{path} has metadata in it, nothing was uploaded")
+from drawing_photos.metadata import has_metadata
 
 
 def main() -> None:
@@ -37,8 +31,8 @@ def main() -> None:
     for folder in args.folders:
         (upload / folder.name).mkdir(parents=True)
         for path in sorted([*folder.glob("*.pt"), *folder.glob("*.jpg")]):
-            if path.suffix == ".jpg":
-                check_no_metadata(path)
+            if path.suffix == ".jpg" and has_metadata(path):
+                raise SystemExit(f"{path} has metadata in it, nothing was uploaded")
             shutil.copy(path, upload / folder.name)
             count += 1
     if count == 0:
