@@ -1,0 +1,13 @@
+{
+  "id": "sriyansh28/find-symbols-on-an-engineering-drawing",
+  "title": "Find symbols on an engineering drawing",
+  "code_file": "example.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "sriyansh28/drawing-photos-weights"
+  ]
+}

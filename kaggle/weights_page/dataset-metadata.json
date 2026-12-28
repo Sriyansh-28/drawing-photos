@@ -1,0 +1,45 @@
+{
+  "id": "sriyansh28/drawing-photos-weights",
+  "title": "drawing-photos-weights",
+  "subtitle": "Faster R-CNN weights that find symbols on P&ID engineering drawings",
+  "description": "Six symbol detectors for piping and instrumentation diagrams (P&IDs). Each one is a Faster R-CNN with a ResNet-50 from torchvision, started from COCO weights.\n\nThey were trained to answer one question: how much worse does a detector get when a drawing is printed and photographed with a phone? **The photo results are not in yet. This page only has results on clean drawings.**\n\n## What is in here\n\n- `clean/` was trained on clean drawings.\n- `photo_like/` was trained on drawings distorted by software to look like phone photos: tilt, blur, uneven light, shadows, noise and JPEG damage.\n- `example/5.png` is one drawing to try them on.\n\nThere are 12 real drawings, split into three folds. Each detector trained on 8 of them and 350 generated ones, and should only be tested on the other 4:\n\n| File | Test it on drawings |\n| --- | --- |\n| `fold1.pt` | 5, 6, 7, 8 |\n| `fold2.pt` | 2, 3, 4, 10 |\n| `fold3.pt` | 0, 1, 9, 11 |\n\n**Don't test a detector on a drawing from another row.** It has seen that drawing, so the score would be too good.\n\n## Results on the 12 clean drawings\n\nEvery drawing was scored by the detector that had not seen it. mAP@0.5 is the mean over six classes. The ranges come from resampling whole drawings 1000 times.\n\n| Detectors | mAP@0.5 (range) | Precision | Recall |\n| --- | --- | --- | --- |\n| `clean` | 0.953 (0.921 to 0.975) | 0.863 | 0.965 |\n| `photo_like` | 0.952 (0.913 to 0.974) | 0.875 | 0.961 |\n\nPumps are left out of the mean, because there are only 16. The `clean` detectors reach 0.454 on them.\n\n## How to use the weights\n\nThe labels are 1 arrow, 2 general, 3 inlet/outlet, 4 instrumentation, 5 pump, 6 tank, 7 valve. Resize a sheet to 3200 pixels on its long side, cut it into windows of 800 pixels that overlap by half, and enlarge each window to 1024. The anchors are half the usual size, and the normalisation layers need `eps = 0`. The weights are saved in half precision, so call `.float()` after loading.\n\n## Limits\n\n- All 12 drawings come from one project and share a style. Expect lower scores on drawings from another company.\n- Some labels in the original data are debatable. They were kept as published.\n\n## Licence and credit\n\nCC BY-SA 4.0. The drawings and labels are from [PID2Graph](https://zenodo.org/records/14803338) by Jan Marius Stürmer, Marius Graumann and Tobias Koch, German Aerospace Center (DLR) ([paper](https://arxiv.org/abs/2411.13929)). The real drawings are originally from [OPEN100](https://www.open-100.com/) by the Energy Impact Center. The cover image is part of drawing 5 with detected symbols drawn on it.\n",
+  "isPrivate": true,
+  "licenses": [
+    {
+      "name": "CC-BY-SA-4.0"
+    }
+  ],
+  "expectedUpdateFrequency": "never",
+  "userSpecifiedSources": "Drawings and labels: PID2Graph, https://zenodo.org/records/14803338 (CC BY-SA 4.0), by Jan Marius Stürmer, Marius Graumann and Tobias Koch (DLR). Its 12 real drawings are from OPEN100, https://www.open-100.com/, by the Energy Impact Center. Starting weights: torchvision's Faster R-CNN ResNet-50 FPN, trained on COCO.",
+  "image": "dataset-cover-image.jpg",
+  "resources": [
+    {
+      "path": "clean/fold1.pt",
+      "description": "PyTorch weights, trained on clean drawings. Test on drawings 5, 6, 7 and 8 only."
+    },
+    {
+      "path": "clean/fold2.pt",
+      "description": "PyTorch weights, trained on clean drawings. Test on drawings 2, 3, 4 and 10 only."
+    },
+    {
+      "path": "clean/fold3.pt",
+      "description": "PyTorch weights, trained on clean drawings. Test on drawings 0, 1, 9 and 11 only."
+    },
+    {
+      "path": "photo_like/fold1.pt",
+      "description": "PyTorch weights, trained on drawings distorted by software to look like phone photos. Test on drawings 5, 6, 7 and 8 only."
+    },
+    {
+      "path": "photo_like/fold2.pt",
+      "description": "PyTorch weights, trained on drawings distorted by software to look like phone photos. Test on drawings 2, 3, 4 and 10 only."
+    },
+    {
+      "path": "photo_like/fold3.pt",
+      "description": "PyTorch weights, trained on drawings distorted by software to look like phone photos. Test on drawings 0, 1, 9 and 11 only."
+    },
+    {
+      "path": "example/5.png",
+      "description": "Drawing 5 of the OPEN100 part of PID2Graph, unchanged. Use it with fold1.pt, which has not seen it. CC BY-SA 4.0."
+    }
+  ]
+}

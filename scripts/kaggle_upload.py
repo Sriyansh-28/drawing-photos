@@ -1,10 +1,10 @@
 """Send folders to a private Kaggle dataset, so a notebook with a GPU can use them.
 
-    python scripts/kaggle_upload.py weights weights/clean weights/photo_like --user me --new
-    python scripts/kaggle_upload.py photos runs/raw runs/straight --user me --new
+    python scripts/kaggle_upload.py weights weights/clean weights/photo_like runs/example --user me
+    python scripts/kaggle_upload.py photos runs/raw runs/straight --user me
 
-Leave out --new to replace a dataset that is already there. Only weights and JPEGs are sent, and
-a JPEG with any metadata in it stops the upload.
+Add --new the first time. Later uploads replace what is there. Only weights and pictures are sent,
+and a picture with any metadata in it stops the upload.
 """
 
 import argparse
@@ -30,8 +30,8 @@ def main() -> None:
     count = 0
     for folder in args.folders:
         (upload / folder.name).mkdir(parents=True)
-        for path in sorted([*folder.glob("*.pt"), *folder.glob("*.jpg")]):
-            if path.suffix == ".jpg" and has_metadata(path):
+        for path in sorted(p for p in folder.iterdir() if p.suffix in (".pt", ".jpg", ".png")):
+            if path.suffix != ".pt" and has_metadata(path):
                 raise SystemExit(f"{path} has metadata in it, nothing was uploaded")
             shutil.copy(path, upload / folder.name)
             count += 1
