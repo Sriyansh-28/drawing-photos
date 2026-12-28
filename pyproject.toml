@@ -1,0 +1,36 @@
+[project]
+name = "drawing-photos"
+version = "0.1.0"
+description = "How much worse a symbol detector gets on phone photos of engineering drawings"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "opencv-contrib-python-headless",
+    "pillow",
+    "networkx",
+    "reportlab",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy"]
+train = ["torch", "torchvision"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["drawing_photos"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
