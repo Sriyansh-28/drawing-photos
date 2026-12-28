@@ -1,9 +1,10 @@
-"""Send a job from kaggle/ to a private Kaggle notebook with a free GPU.
+"""Send a job from kaggle/ to a private Kaggle notebook.
 
-    python scripts/kaggle_push.py train_clean --folds 1,2
+    python scripts/kaggle_push.py prepare_data --user me            # once, needs no GPU
+    python scripts/kaggle_push.py train_clean --user me --folds 1,2
 
 The job file and our own code go up as one script, so nothing has to be public first.
-Afterwards: kaggle kernels output <user>/drawing-photos-train-clean-1-2 -p runs/kaggle
+Afterwards: kaggle kernels output me/drawing-photos-train-clean-1-2 -p runs/kaggle
 """
 
 import argparse
@@ -28,11 +29,13 @@ def pack_code() -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job")
-    parser.add_argument("--folds", default="1,2")
+    parser.add_argument("--folds", default="", help="for training jobs, such as 1,2")
     parser.add_argument("--user", required=True, help="your Kaggle user name")
     args = parser.parse_args()
 
+    training = args.job != "prepare_data"
     title = f"drawing-photos-{args.job}-{args.folds}".replace("_", "-").replace(",", "-")
+    title = title.strip("-")
     folder = Path("runs/kaggle_upload") / title
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
@@ -42,10 +45,11 @@ def main() -> None:
     (folder / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{args.user}/{title}", "title": title, "code_file": "job.py",
         "language": "python", "kernel_type": "script", "is_private": True,
-        "enable_gpu": True, "enable_internet": True,
+        "enable_gpu": training, "enable_internet": True,
+        "kernel_sources": [f"{args.user}/drawing-photos-prepare-data"] if training else [],
     }))
-    subprocess.run(["kaggle", "kernels", "push", "-p", str(folder),
-                    "--accelerator", "NvidiaTeslaT4"], check=True)
+    accelerator = ["--accelerator", "NvidiaTeslaT4"] if training else []
+    subprocess.run(["kaggle", "kernels", "push", "-p", str(folder), *accelerator], check=True)
 
 
 if __name__ == "__main__":

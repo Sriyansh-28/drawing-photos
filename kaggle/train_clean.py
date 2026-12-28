@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
 CODE = "__CODE__"
 FOLDS = "__FOLDS__".split(",")
@@ -29,15 +30,13 @@ def wait(processes: list[subprocess.Popen[bytes]]) -> None:
         sys.exit("a step failed, see the output above")
 
 
-wait([start("scripts/fetch_data.py open100"), start("scripts/fetch_data.py synthetic"),
-      start("scripts/fetch_data.py dataset_pid --limit 100")])
-os.makedirs("/tmp/code/results", exist_ok=True)
-wait([start("scripts/list_labels.py")])
-os.rename("/tmp/code/results/label_counts.csv", f"{OUT}/label_counts.csv")
+# The drawings come from the output of the prepare_data notebook, attached under /kaggle/input.
+data = next(Path("/kaggle/input").rglob("open100")).parent
+print("data in", data, {p.name: len(list(p.iterdir())) for p in data.iterdir()}, flush=True)
 
 # One fold per GPU. Kaggle's free machine has two.
-wait([start(f"scripts/train.py --fold {fold} --out {OUT}/clean", str(gpu))
+wait([start(f"scripts/train.py --fold {fold} --data {data} --out {OUT}/clean", str(gpu))
       for gpu, fold in enumerate(FOLDS)])
-wait([start(f"scripts/predict.py --weights {OUT}/clean --images data/open100 --name clean "
+wait([start(f"scripts/predict.py --weights {OUT}/clean --images {data}/open100 --name clean "
             f"--folds {fold} --out {OUT}/predictions", str(gpu))
       for gpu, fold in enumerate(FOLDS)])
