@@ -31,10 +31,11 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     images = sorted(p for p in args.images.iterdir() if p.suffix in (".png", ".jpg"))
     for fold in args.folds:
+        mine = [p for p in images if fold_of(drawing_number(p)) == fold]
+        if not mine:
+            continue
         model = load_model(args.weights / f"fold{fold}.pt", device)
-        for path in images:
-            if fold_of(drawing_number(path)) != fold:
-                continue
+        for path in mine:
             grey = cv2.cvtColor(load_image(path), cv2.COLOR_BGR2GRAY)
             boxes, scores, labels = detect(model, grey, device)
             found = [{"label": label, "score": round(float(s), 4), "box": b.round(1).tolist()}

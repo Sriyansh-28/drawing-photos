@@ -3,6 +3,7 @@
     python scripts/kaggle_push.py prepare_data --user me            # once, needs no GPU
     python scripts/kaggle_push.py train --user me --folds 1,2
     python scripts/kaggle_push.py train --user me --folds 1,2 --photo-like  # measurement 4
+    python scripts/kaggle_push.py predict_photos --user me          # after kaggle_upload.py
 
 The job file and our own code go up as one script, so nothing has to be public first.
 Afterwards: kaggle kernels output me/drawing-photos-train-clean-1-2 -p runs/kaggle
@@ -35,9 +36,8 @@ def main() -> None:
     parser.add_argument("--user", required=True, help="your Kaggle user name")
     args = parser.parse_args()
 
-    training = args.job != "prepare_data"
     kind = "photo_like" if args.photo_like else "clean"
-    job = f"{args.job}-{kind}-{args.folds}" if training else args.job
+    job = f"train-{kind}-{args.folds}" if args.job == "train" else args.job
     title = f"drawing-photos-{job}".replace("_", "-").replace(",", "-")
     folder = Path("runs/kaggle_upload") / title
     shutil.rmtree(folder, ignore_errors=True)
@@ -46,13 +46,16 @@ def main() -> None:
     source = source.replace("__CODE__", pack_code()).replace("__FOLDS__", args.folds)
     source = source.replace("__KIND__", kind)
     (folder / "job.py").write_text(source, encoding="utf-8")
+    gpu = args.job != "prepare_data"
+    sources = {"train": {"kernel_sources": [f"{args.user}/drawing-photos-prepare-data"]},
+               "predict_photos": {"dataset_sources": [f"{args.user}/drawing-photos-weights",
+                                                      f"{args.user}/drawing-photos-photos"]}}
     (folder / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{args.user}/{title}", "title": title, "code_file": "job.py",
         "language": "python", "kernel_type": "script", "is_private": True,
-        "enable_gpu": training, "enable_internet": True,
-        "kernel_sources": [f"{args.user}/drawing-photos-prepare-data"] if training else [],
-    }))
-    accelerator = ["--accelerator", "NvidiaTeslaT4"] if training else []
+        "enable_gpu": gpu, "enable_internet": True,
+    } | sources.get(args.job, {})))
+    accelerator = ["--accelerator", "NvidiaTeslaT4"] if gpu else []
     subprocess.run(["kaggle", "kernels", "push", "-p", str(folder), *accelerator], check=True)
 
 

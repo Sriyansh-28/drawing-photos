@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Symbols on clean and photographed drawings</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 1200px; margin: 24px auto; padding: 0 16px; color: #1c2430 }
+  h1 { font-size: 26px; margin: 0 }
+  select { font: inherit; padding: 4px 8px; margin-right: 16px }
+  #view { position: relative; margin: 16px 0 8px; border: 1px solid #b9c0ca }
+  #view img { display: block; width: 100% }
+  #photo { position: absolute; inset: 0; clip-path: inset(0 0 0 50%) }
+  #line { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #d1242f }
+  input[type=range] { width: 100%; margin: 0 }
+  .ends { display: flex; justify-content: space-between }
+  footer { margin-top: 24px; font-size: 14px; color: #55606e }
+</style>
+<h1>The same drawing, clean and photographed</h1>
+<p>Each box is a symbol the detector found. It never trained on the drawing you see. Drag the slider to compare.</p>
+<label>Drawing <select id="drawing"></select></label>
+<label>Photo <select id="kind"></select></label>
+<div id="view"><img id="clean" alt="Clean drawing with detections"><img id="photo" alt="Photo of the drawing with detections"><div id="line"></div></div>
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="How much of the clean drawing to show">
+<div class="ends"><span>Left of the line: clean drawing</span><span>Right of the line: photo</span></div>
+<p id="missing" hidden>There is no photo of this drawing yet.</p>
+<footer>Photos are laid over the drawing for this page only. The detector saw them as they were taken, with the printed markers painted over.
+Drawings: OPEN100, from the PID2Graph dataset (zenodo.org/records/14803338), CC BY-SA 4.0. The photos and these pictures have the same licence.</footer>
+<script>
+const kinds = KINDS
+const at = id => document.getElementById(id)
+const options = list => list.map(name => `<option>${name}</option>`).join('')
+function slide() {
+  const share = at('photo').hidden ? 100 : at('slider').value
+  at('photo').style.clipPath = `inset(0 0 0 ${share}%)`
+  at('line').style.left = share + '%'
+}
+function show() {
+  const drawing = at('drawing').value, kind = at('kind').value
+  at('clean').src = `demo/${drawing}_clean.jpg`
+  at('photo').hidden = at('line').hidden = !kind
+  at('missing').hidden = !!kind
+  if (kind) at('photo').src = `demo/${drawing}_${kind}.jpg`
+  slide()
+}
+function pick() { at('kind').innerHTML = options(kinds[at('drawing').value]); show() }
+at('drawing').innerHTML = options(Object.keys(kinds))
+at('drawing').onchange = pick
+at('kind').onchange = show
+at('slider').oninput = slide
+pick()
+</script>
+</html>
