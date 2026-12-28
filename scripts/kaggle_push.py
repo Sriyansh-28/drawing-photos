@@ -1,0 +1,52 @@
+"""Send a job from kaggle/ to a private Kaggle notebook with a free GPU.
+
+    python scripts/kaggle_push.py train_clean --folds 1,2
+
+The job file and our own code go up as one script, so nothing has to be public first.
+Afterwards: kaggle kernels output <user>/drawing-photos-train-clean-1-2 -p runs/kaggle
+"""
+
+import argparse
+import base64
+import io
+import json
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+
+def pack_code() -> str:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for folder in ("drawing_photos", "scripts"):
+            for path in sorted(Path(folder).glob("*.py")):
+                archive.write(path, path.as_posix())
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("job")
+    parser.add_argument("--folds", default="1,2")
+    parser.add_argument("--user", required=True, help="your Kaggle user name")
+    args = parser.parse_args()
+
+    title = f"drawing-photos-{args.job}-{args.folds}".replace("_", "-").replace(",", "-")
+    folder = Path("runs/kaggle_upload") / title
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    source = Path(f"kaggle/{args.job}.py").read_text(encoding="utf-8")
+    source = source.replace("__CODE__", pack_code()).replace("__FOLDS__", args.folds)
+    (folder / "job.py").write_text(source, encoding="utf-8")
+    (folder / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{args.user}/{title}", "title": title, "code_file": "job.py",
+        "language": "python", "kernel_type": "script", "is_private": True,
+        "enable_gpu": True, "enable_internet": True,
+    }))
+    subprocess.run(["kaggle", "kernels", "push", "-p", str(folder),
+                    "--accelerator", "NvidiaTeslaT4"], check=True)
+
+
+if __name__ == "__main__":
+    main()
