@@ -14,6 +14,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "mypy", "pycocotools"]
 train = ["torch", "torchvision"]
+onnx = ["onnx", "onnxruntime", "onnxscript"]
 
 [build-system]
 requires = ["setuptools>=77"]
