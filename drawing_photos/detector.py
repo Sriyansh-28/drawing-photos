@@ -40,6 +40,13 @@ def build_model(pretrained: bool = True) -> FasterRCNN:
     return model
 
 
+def save_model(model: FasterRCNN, path: Path) -> None:
+    """Save at half precision, which halves the file. The frozen normalisation variances stay
+    at full precision: some are near 1e-16, and half precision would turn them into zeros."""
+    torch.save({k: v if k.endswith("running_var") or not v.is_floating_point() else v.half()
+                for k, v in model.state_dict().items()}, path)
+
+
 def load_model(weights: Path, device: str) -> FasterRCNN:
     model = build_model(pretrained=False)
     model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
@@ -52,12 +59,13 @@ def to_tensor(grey: np.ndarray) -> torch.Tensor:
 
 
 @torch.no_grad()
-def detect(model: FasterRCNN, grey: np.ndarray, device: str, batch: int = 8
+def detect(model: FasterRCNN, grey: np.ndarray, device: str
            ) -> tuple[np.ndarray, np.ndarray, list[str]]:
     """Find symbols on a whole sheet. Boxes come back in the pixels of the given image."""
     sheet, scale = to_sheet_size(grey)
     height, width = sheet.shape
     windows = make_windows(width, height)
+    batch = 8 if device == "cuda" else 1  # a laptop has little memory to spare
     boxes, scores, classes = [], [], []
     for start in range(0, len(windows), batch):
         part = windows[start : start + batch]

@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from drawing_photos.detector import build_model, to_tensor
+from drawing_photos.detector import build_model, save_model, to_tensor
 from drawing_photos.distort import distort
 from drawing_photos.folds import FOLDS, check_no_leak, train_drawings
 from drawing_photos.labels import CLASSES, Drawing, load_drawing, load_folder, load_image
@@ -128,9 +128,7 @@ def main() -> None:
                 file.flush()
                 print("fold", args.fold, *row, flush=True)
                 recent = []
-    # Half precision halves the file and changes the scores by next to nothing.
-    torch.save({k: v.half() if v.is_floating_point() else v for k, v in
-                model.state_dict().items()}, args.out / f"fold{args.fold}.pt")
+    save_model(model, args.out / f"fold{args.fold}.pt")
 
 
 if __name__ == "__main__":
