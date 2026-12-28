@@ -5,7 +5,7 @@ description = "How much worse a symbol detector gets on phone photos of engineer
 requires-python = ">=3.12"
 dependencies = [
     "numpy",
-    "opencv-contrib-python-headless",
+    "opencv-python-headless",
     "pillow",
     "networkx",
     "reportlab",
@@ -15,6 +15,7 @@ dependencies = [
 dev = ["pytest", "ruff", "mypy", "pycocotools"]
 train = ["torch", "torchvision"]
 onnx = ["onnx", "onnxruntime", "onnxscript"]
+ocr = ["rapidocr", "onnxruntime"]
 
 [build-system]
 requires = ["setuptools>=77"]
