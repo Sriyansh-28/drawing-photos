@@ -15,12 +15,13 @@ COLOURS = {  # BGR, one per class
 
 
 def draw_boxes(image: np.ndarray, boxes: np.ndarray, labels: list[str]) -> np.ndarray:
-    """A copy of the image with one coloured box per symbol and a colour key at the top."""
-    canvas = image.copy()
+    """A copy of the image with one coloured box per symbol, under a strip with a colour key."""
+    strip = image.shape[1] // 50
+    canvas = cv2.copyMakeBorder(image, strip, 0, 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255))
     thickness = max(2, round(canvas.shape[1] / 1300))
     for box, label in zip(boxes, labels, strict=True):
         x1, y1, x2, y2 = (int(round(v)) for v in box)
-        cv2.rectangle(canvas, (x1, y1), (x2, y2), COLOURS[label], thickness)
+        cv2.rectangle(canvas, (x1, y1 + strip), (x2, y2 + strip), COLOURS[label], thickness)
     x, scale = 20, canvas.shape[1] / 2400
     for label, colour in COLOURS.items():
         text = f"{label} {labels.count(label)}"
