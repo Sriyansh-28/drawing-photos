@@ -20,7 +20,7 @@ from drawing_photos.detector import build_model, save_model, to_tensor
 from drawing_photos.distort import distort
 from drawing_photos.folds import FOLDS, check_no_leak, train_drawings
 from drawing_photos.labels import CLASSES, Drawing, load_drawing, load_folder, load_image
-from drawing_photos.tiles import WINDOW, boxes_in_window, crop, to_sheet_size
+from drawing_photos.tiles import NET_SIDE, WINDOW, boxes_in_window, crop, to_sheet_size
 
 Sample = tuple[torch.Tensor, dict[str, torch.Tensor]]
 
@@ -63,6 +63,8 @@ class RandomWindows(Dataset[Sample]):
             kept = np.stack([y1, tile.shape[0] - x2, y2, tile.shape[0] - x1], axis=1)
         if self.photo_like and rng.random() < 0.8:  # keep one in five clean
             tile, kept = distort(tile, kept, np.random.default_rng(index))
+            kept, inside = boxes_in_window(kept, (0, 0, NET_SIDE))
+            source = source[inside]
         target = {
             "boxes": torch.from_numpy(kept.copy()).float().reshape(-1, 4),
             "labels": torch.from_numpy(classes[source]).long(),

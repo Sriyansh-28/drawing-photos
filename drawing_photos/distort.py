@@ -10,7 +10,10 @@ import numpy as np
 
 def distort(tile: np.ndarray, boxes: np.ndarray, rng: np.random.Generator
             ) -> tuple[np.ndarray, np.ndarray]:
-    """A grey square tile and its boxes, seen through an imaginary phone camera."""
+    """A grey square tile and its boxes, seen through an imaginary phone camera.
+
+    Boxes may end up partly or fully outside the tile. The caller has to drop those.
+    """
     side = tile.shape[0]
 
     # Perspective: move every corner by up to 8% of the side.
@@ -22,7 +25,7 @@ def distort(tile: np.ndarray, boxes: np.ndarray, rng: np.random.Generator
     if len(boxes):
         corners = boxes[:, [0, 1, 2, 1, 2, 3, 0, 3]].reshape(-1, 1, 2)
         corners = cv2.perspectiveTransform(corners.astype(float), matrix).reshape(-1, 4, 2)
-        boxes = np.hstack([corners.min(axis=1), corners.max(axis=1)]).clip(0, side)
+        boxes = np.hstack([corners.min(axis=1), corners.max(axis=1)])
 
     # Distance: fewer pixels per symbol. Blur: focus and a moving hand.
     small = rng.uniform(0.45, 1.0)
