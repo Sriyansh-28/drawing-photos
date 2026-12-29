@@ -122,7 +122,7 @@ def take_photo(drawing: np.ndarray, sheet: int, shot: Shot, seed: int = 0
     def bend(points: np.ndarray, from_centre: np.ndarray) -> np.ndarray:
         """Lens: a point is pushed out or pulled in, more so towards the corners."""
         radius = (from_centre**2).sum(axis=-1, keepdims=True) / (centre**2).sum()
-        return points / (1 + shot.lens * radius)
+        return np.asarray(points / (1 + shot.lens * radius))
 
     if shot.lens:
         y, x = np.mgrid[0 : SIZE[1], 0 : SIZE[0]].astype(np.float32)

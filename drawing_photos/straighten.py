@@ -117,16 +117,17 @@ def find_page(photo: np.ndarray) -> np.ndarray | None:
 def straighten(photo: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
     """The page seen from straight above, and the matrix that takes photo points to it.
 
-    The page's edges don't say which side is up, so the result may be turned by 180 degrees.
+    The page's edges don't say which side is up, and from far to the side the long edges can look
+    shorter than the short ones. So we trust the person who took the photo to hold the phone
+    upright: the side nearest the top of the photo becomes the top.
     """
     corners = find_page(photo)
     if corners is None:
         return None
-    lengths = np.linalg.norm(corners - np.roll(corners, -1, axis=0), axis=1)
-    if lengths[0] + lengths[2] < lengths[1] + lengths[3]:
-        corners = np.roll(corners, -1, axis=0)  # start with a long side
     if cv2.contourArea(corners.astype(np.float32), oriented=True) < 0:
-        corners = corners[[1, 0, 3, 2]]  # go round clockwise, or the page would be mirrored
+        corners = corners[::-1]  # go round clockwise, or the page would be mirrored
+    heights = (corners + np.roll(corners, -1, axis=0))[:, 1]  # of the middle of each side, doubled
+    corners = np.roll(corners, -heights.argmin(), axis=0)
     width, height = OUTPUT_LONG_SIDE, round(OUTPUT_LONG_SIDE * PAGE_MM[1] / PAGE_MM[0])
     target = np.array([[0, 0], [width, 0], [width, height], [0, height]], np.float32)
     matrix = cv2.getPerspectiveTransform(corners.astype(np.float32), target)

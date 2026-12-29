@@ -53,7 +53,8 @@ def make_layout(sheet: int, width: int, height: int) -> Layout:
 
     unit = np.array([[0, 0], [1, 0], [1, 1], [0, 1]]) * size
     first_id = sheet * MARKERS_PER_SHEET
-    corners = {first_id + i: (unit + place).astype(float) for i, place in enumerate(places)}
+    # OpenCV puts 0 in the middle of the first pixel, so a marker starts half a pixel before that.
+    corners = {first_id + i: unit + place - 0.5 for i, place in enumerate(places)}
     number = np.array([[38, 8], [54, 8], [54, 18], [38, 18]]) * px_per_mm + origin
     return Layout(origin, page, size, corners, number)
 
@@ -71,7 +72,8 @@ def render_page(drawing: np.ndarray, sheet: int) -> np.ndarray:
     paste(drawing, 0, 0)
     for marker_id, corners in layout.marker_corners.items():
         marker = cv2.aruco.generateImageMarker(DICTIONARY, marker_id, layout.marker_size)
-        paste(cv2.cvtColor(marker, cv2.COLOR_GRAY2BGR), int(corners[0, 0]), int(corners[0, 1]))
+        x, y = (corners[0] + 0.5).astype(int)
+        paste(cv2.cvtColor(marker, cv2.COLOR_GRAY2BGR), x, y)
 
     px_per_mm = layout.page_size[0] / PAGE_MM[0]
     place = (int(40 * px_per_mm), int(16 * px_per_mm))

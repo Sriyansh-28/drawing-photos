@@ -89,8 +89,7 @@ def test_the_page_is_found_without_markers(photo) -> None:  # type: ignore[no-un
     corners = apply(result[1], truth(layout.page_corners))
     height, width = result[0].shape[:2]
     frame = np.array([[0, 0], [width, 0], [width, height], [0, height]])
-    turned = min(np.abs(corners - np.roll(frame, k, axis=0)).max() for k in (0, 2))
-    assert turned < 25  # upright or upside down, but never mirrored
+    assert np.abs(corners - frame).max() < 25  # upright, not upside down or mirrored
 
 
 @pytest.mark.parametrize("tilt,turn,fold,shadow", [
@@ -131,3 +130,23 @@ def test_the_true_places_include_the_bend_of_the_lens() -> None:
     gaps = [np.linalg.norm(truth(layout.marker_corners[i]) - seen, axis=1).max()
             for i, seen in markers.items()]
     assert max(gaps) < 1.5
+
+
+def test_markers_are_not_seen_with_a_steady_offset() -> None:
+    """Counting from a pixel's corner instead of its middle shifted every label by half a pixel."""
+    picture, truth = take_photo(drawing(), 7, Shot(turn=3))
+    layout = make_layout(7, WIDTH, HEIGHT)
+    markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+    gaps = [seen - truth(layout.marker_corners[i]) for i, seen in markers.items()]
+    assert np.abs(np.mean(gaps, axis=(0, 1))).max() < 0.2
+
+
+def test_a_sheet_seen_from_far_to_the_side_is_not_turned() -> None:
+    """Its long edges then look shorter than its short ones."""
+    picture, truth = take_photo(drawing(), 7, Shot(tilt=50, side=0, fill=0.6))
+    corners = make_layout(7, WIDTH, HEIGHT).page_corners
+    result = straighten(picture)
+    assert result is not None
+    width, height = result[0].shape[1], result[0].shape[0]
+    frame = np.array([[0, 0], [width, 0], [width, height], [0, height]])
+    assert np.abs(apply(result[1], truth(corners)) - frame).max() < 25
