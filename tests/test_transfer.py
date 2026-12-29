@@ -1,9 +1,9 @@
 import cv2
 import numpy as np
 import pytest
-from fake_photo import fake_photo
 
 from drawing_photos.sheet import make_layout
+from drawing_photos.simulate import Shot, take_photo
 from drawing_photos.straighten import find_page, straighten
 from drawing_photos.transfer import (
     apply,
@@ -40,7 +40,7 @@ def boxes() -> np.ndarray:
 
 @pytest.fixture(scope="module", params=KINDS)
 def photo(request):  # type: ignore[no-untyped-def]
-    picture, truth = fake_photo(drawing(), 7, **KINDS[request.param])
+    picture, truth = take_photo(drawing(), 7, Shot(**KINDS[request.param]))
     return request.param, picture, truth
 
 
@@ -58,7 +58,7 @@ def test_boxes_land_where_they_should(photo) -> None:  # type: ignore[no-untyped
 
 
 def test_one_mapping_does_not_fit_a_folded_sheet() -> None:
-    picture, _ = fake_photo(drawing(), 7, **KINDS["folded"])
+    picture, _ = take_photo(drawing(), 7, Shot(**KINDS["folded"]))
     markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
     layout = make_layout(7, WIDTH, HEIGHT)
     one = max(leftover_error(layout, markers, folded=False).values())
@@ -99,8 +99,8 @@ def test_the_page_is_found_without_markers(photo) -> None:  # type: ignore[no-un
 def test_the_page_is_found_from_harder_viewpoints(
     tilt: float, turn: float, fold: float, shadow: bool
 ) -> None:
-    picture, truth = fake_photo(drawing(), 7, tilt=tilt, turn=turn, fold=fold, shadow=shadow,
-                                fill=0.5)
+    picture, truth = take_photo(drawing(), 7, Shot(tilt=tilt, turn=turn, fold=fold, shadow=shadow,
+                                                   fill=0.5))
     page = find_page(picture)
     assert page is not None
     corners = truth(make_layout(7, WIDTH, HEIGHT).page_corners)
@@ -110,3 +110,24 @@ def test_the_page_is_found_from_harder_viewpoints(
 def test_no_page_is_invented_on_an_empty_table() -> None:
     noise = np.random.default_rng(0).normal(60, 5, (3000, 4000, 3)).clip(0, 255).astype(np.uint8)
     assert find_page(noise) is None
+
+
+def test_a_striped_table_is_not_taken_for_the_page() -> None:
+    """Bright stripes that run off the picture used to win, because they cover the most area."""
+    stripes = cv2.GaussianBlur(np.random.default_rng(0).normal(60, 60, (3000, 1)), (1, 9), 0)
+    photo = np.repeat(stripes.clip(0, 255).astype(np.uint8), 4000, axis=1)
+    photo = cv2.cvtColor(photo, cv2.COLOR_GRAY2BGR)
+    sheet = np.array([[500, 400], [3500, 500], [3450, 2600], [450, 2500]])
+    cv2.fillPoly(photo, [sheet], (200, 200, 200))
+    page = find_page(photo)
+    assert page is not None
+    assert np.linalg.norm(page[:, None] - sheet[None], axis=2).min(axis=0).max() < 12
+
+
+def test_the_true_places_include_the_bend_of_the_lens() -> None:
+    picture, truth = take_photo(drawing(), 7, Shot(lens=0.003, turn=3))
+    markers = find_markers(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+    layout = make_layout(7, WIDTH, HEIGHT)
+    gaps = [np.linalg.norm(truth(layout.marker_corners[i]) - seen, axis=1).max()
+            for i, seen in markers.items()]
+    assert max(gaps) < 1.5

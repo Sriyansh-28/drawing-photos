@@ -28,6 +28,11 @@ def quad_from_mask(mask: np.ndarray) -> tuple[np.ndarray, float] | None:
     for tolerance in np.linspace(0.01, 0.1, 19):
         quad = cv2.approxPolyDP(hull, tolerance * cv2.arcLength(hull, True), True)
         if len(quad) == 4:
+            # The guide asks for table on every side, so a sheet never touches the picture's edge.
+            # A striped table can, once the brightness limit is low.
+            low, high = quad.min(axis=(0, 1)), quad.max(axis=(0, 1))
+            if (low < 5).any() or (high > np.array(mask.shape[::-1]) - 6).any():
+                return None
             a, b = (cv2.fillPoly(np.zeros(mask.shape, np.uint8), [c], 1) == 1 for c in (blob, quad))
             return quad.reshape(4, 2).astype(float), float((a & b).sum() / (a | b).sum())
         if len(quad) < 4:
