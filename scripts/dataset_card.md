@@ -23,7 +23,7 @@ configs:
 {PHOTOS} real phone photos of {DRAWINGS} piping and instrumentation diagrams, with {SYMBOLS}
 labelled symbols. Use them to test how well a symbol detector copes with photos of drawings.
 
-I found no public test on real photos as of 27 December 2026.
+I found no public set of phone photos of P&IDs with labelled symbols as of 29 December 2026.
 
 - **Photo types:** {TYPES}
 - **Symbols:** {CLASSES}

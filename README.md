@@ -121,14 +121,20 @@ real drawings and half from generated ones in the same dataset.
 - [cad-ingest](https://github.com/weyer-data-engineering/cad-ingest) turns photos and scans into
   CAD files. Its published benchmark uses simulated photos. It says it was also checked on real
   documents, which it can't publish.
+- [pid-digitizer](https://github.com/Bryan-0517/pid-digitizer), a different project with almost the
+  same name, runs an AI model on a few phone photos of control-room screens. The photos have no
+  symbol boxes and no licence.
+- [CGHD](https://zenodo.org/records/17469897) ([paper](https://arxiv.org/abs/2107.10373)) is a large
+  labelled set of hand-drawn electrical circuits, most of them photographed. It is CC BY 4.0. It
+  has no P&IDs, and no clean version of each drawing to compare with.
 
-I found no public test on real photos as of 27 December 2026. This repo adds a small one: 60 phone
-photos of 12 real drawings with checked labels.
+I found no public set of phone photos of P&IDs with labelled symbols as of 29 December 2026. This
+repo adds a small one: 60 phone photos of 12 real drawings with checked labels.
 
 ## Photos from the web
 
 I also looked for openly licensed photos of such drawings: on Wikimedia Commons, Flickr, Kaggle,
-Hugging Face, Zenodo and Roboflow. I found no set of phone photos of P&IDs. I did find ten single
+Hugging Face, Zenodo, Roboflow and GitHub. Apart from the sets named above, I found ten single
 pictures: nine photos of related drawings, such as water and hydraulic schematics, and one scan of
 a printed P&ID. They are in [photos/web](photos/web), each with its
 [source and licence](photos/web/sources.csv).
