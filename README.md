@@ -82,7 +82,7 @@ downloads about 7 MB. To make the detections yourself:
 | Make the simulated photos | `scripts/simulate_photos.py` | laptop |
 | Move the labels onto them | `scripts/transfer_labels.py --set simulated` | laptop |
 | Straighten | `scripts/straighten_photos.py --set simulated` | laptop |
-| Find symbols | `scripts/kaggle_upload.py`, `scripts/kaggle_push.py predict_photos` | Kaggle, free GPU |
+| Find symbols | `scripts/kaggle_push.py predict_photos --simulated` | Kaggle, free GPU |
 
 For real photos, the steps before straightening are different, and `--set simulated` is left out:
 
