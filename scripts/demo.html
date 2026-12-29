@@ -21,10 +21,12 @@
 <label>Photo <select id="kind"></select></label>
 <div id="view"><img id="clean" alt="Clean drawing with detections"><img id="photo" alt="Photo of the drawing with detections"><div id="line"></div></div>
 <input id="slider" type="range" min="0" max="100" value="50" aria-label="How much of the clean drawing to show">
-<div class="ends"><span>Left of the line: clean drawing</span><span>Right of the line: SET photo</span></div>
+<div class="ends"><span>Left: clean drawing</span><span>Right: SET photo</span></div>
 <p id="missing" hidden>There is no photo of this drawing yet.</p>
-<footer>The SET photos are laid over the drawing for this page only. The detector saw them as they were taken, with the printed markers painted over.
-Drawings: OPEN100, from the PID2Graph dataset (zenodo.org/records/14803338), CC BY-SA 4.0. The photos and these pictures have the same licence.</footer>
+<footer>
+<p>The SET photos are laid over the drawing for this page only. The detector saw them as they were taken, with the printed markers painted over. <a href="https://github.com/Sriyansh-28/drawing-photos">Results and code</a></p>
+<p>Drawings: <a href="https://www.open-100.com/">OPEN100</a> by the Energy Impact Center, from the dataset <a href="https://zenodo.org/records/14803338">PID2Graph</a> by Jan Marius Stürmer, Marius Graumann and Tobias Koch (DLR), licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Changes made here: SET photos made of them, and boxes drawn on top. These pictures have the same licence.</p>
+</footer>
 <script>
 const kinds = KINDS
 const at = id => document.getElementById(id)

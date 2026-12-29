@@ -18,7 +18,8 @@ are here and tested, but no result on a real photo exists yet.
 | ![Drawing 5 with the symbols found](docs/demo/5_clean.jpg) | ![The same drawing as a simulated photo](docs/drawing_5_angle.jpg) |
 
 Each box is a symbol the detector found. It never trained on this drawing. Photos taken at an angle
-are among the hardest here. `docs/index.html` is a page with all 60 photos and a slider.
+are among the hardest here. **[The demo page](https://sriyansh-28.github.io/drawing-photos/)** has
+all 60 photos and a slider to compare them with the clean drawings.
 
 ## The four measurements
 
