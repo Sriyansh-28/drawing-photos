@@ -3,6 +3,7 @@
     python scripts/score.py clean
     python scripts/score.py raw --labels photos/labels
     python scripts/score.py straight --labels photos/labels_straight
+    python scripts/score.py raw --labels photos/simulated/labels --set simulated
 
 Photos are scored all together and for each photo type. Ranges are the middle 95% over 1000
 rounds of drawing whole sheets with replacement, together with all photos of each sheet. For
@@ -90,20 +91,21 @@ def main() -> None:
     parser.add_argument("--labels", type=Path, help="photo labels; leave out for clean drawings")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--results", type=Path, default=Path("results"))
+    parser.add_argument("--set", default="", help="'simulated' to score the simulated photos")
     args = parser.parse_args()
 
-    def by_sheet(name: str, labels: Path | None, kind: str = "all") -> dict[int, list[Image]]:
+    def by_sheet(folder: Path, labels: Path | None, kind: str = "all") -> dict[int, list[Image]]:
         sheets: dict[int, list[Image]] = {}
-        for path in sorted((args.results / "predictions" / name).glob("*.json")):
+        for path in sorted(folder.glob("*.json")):
             if kind == "all" or path.stem.endswith(kind):
                 images = sheets.setdefault(drawing_number(path), [])
                 images.append(matches_for(path, labels, args.data))
         return sheets
 
-    clean = by_sheet("clean", None) if args.labels else {}
+    clean = by_sheet(args.results / "predictions/clean", None) if args.labels else {}
     table = []
     for kind in TYPES if args.labels else ["all"]:
-        sheets = by_sheet(args.name, args.labels, kind)
+        sheets = by_sheet(args.results / args.set / "predictions" / args.name, args.labels, kind)
         if not sheets:
             continue
         scores, rounds = summary([i for images in sheets.values() for i in images]), \
@@ -125,7 +127,7 @@ def main() -> None:
             row = {k: round(v, 3) if isinstance(v, float) else v for k, v in row.items()}
             table.append(row | {"symbols": symbols, "sheets": len(sheets)})
 
-    out = args.results / f"scores_{args.name}.csv"
+    out = args.results / args.set / f"scores_{args.name}.csv"
     with open(out, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(table[0]))
         writer.writeheader()

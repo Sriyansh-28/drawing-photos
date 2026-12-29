@@ -8,5 +8,6 @@ data/
 weights/
 runs/
 photos/raw/
+photos/simulated/images/
 print/
 notes/
