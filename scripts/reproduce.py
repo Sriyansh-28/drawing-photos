@@ -83,13 +83,11 @@ def tables() -> dict[str, str]:
         main_lines.append([title, cell(row, "ap50", with_range=True), drop,
                            cell(row, "precision"), cell(row, "recall")])
     photos = MEASUREMENTS[1:]
-    clean, raw, straight, retrained = (
-        cell(find(name, "all", MEAN), "ap50") for name, _ in MEASUREMENTS)
+    clean, raw, _, retrained = (cell(find(name, "all", MEAN), "ap50") for name, _ in MEASUREMENTS)
     return {
-        "finding": f"On the 12 real drawings of OPEN100, mAP@0.5 goes from {clean} on the clean "
-                   f"image to {raw} on a\n{PHOTO.lower()} of the sheet. It is {straight} once the "
-                   f"photo is straightened, and {retrained} with a\ndetector trained on photo-like "
-                   "distortions.",
+        "finding": f"On 12 real P&ID drawings, mAP@0.5 goes from {clean} on the clean image to "
+                   f"{raw} on a\n{PHOTO.lower()}, and back to {retrained} when the photo is "
+                   "straightened and the detector was\ntrained with photo-like distortions.",
         "transfer": transfer(),
         "measurements": table(
             ["Measurement", "mAP@0.5 (range)", "Drop from clean (range)", "Precision", "Recall"],

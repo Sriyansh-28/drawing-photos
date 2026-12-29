@@ -1,9 +1,9 @@
 # How much worse does a symbol detector get on a photo of a drawing?
 
 <!-- finding -->
-On the 12 real drawings of OPEN100, mAP@0.5 goes from 0.953 on the clean image to `__` on a
-simulated photo of the sheet. It is `__` once the photo is straightened, and `__` with a
-detector trained on photo-like distortions.
+On 12 real P&ID drawings, mAP@0.5 goes from 0.953 on the clean image to 0.664 on a
+simulated photo, and back to 0.932 when the photo is straightened and the detector was
+trained with photo-like distortions.
 <!-- end finding -->
 
 **The photos are simulated, not real.** A script turns each drawing into a printed sheet and views
@@ -17,7 +17,8 @@ are here and tested, but no result on a real photo exists yet.
 |---|---|
 | ![Drawing 5 with the symbols found](docs/demo/5_clean.jpg) | ![The same drawing as a simulated photo](docs/drawing_5_angle.jpg) |
 
-Each box is a symbol the detector found. It never trained on this drawing.
+Each box is a symbol the detector found. It never trained on this drawing. Photos taken at an angle
+are among the hardest here. `docs/index.html` is a page with all 60 photos and a slider.
 
 ## The four measurements
 
@@ -25,9 +26,9 @@ Each box is a symbol the detector found. It never trained on this drawing.
 | Measurement | mAP@0.5 (range) | Drop from clean (range) | Precision | Recall |
 | --- | --- | --- | --- | --- |
 | 1. Clean drawing | 0.953 (0.921 to 0.975) |  | 0.863 | 0.965 |
-| 2. Simulated photo as taken | `__` | `__` | `__` | `__` |
-| 3. Simulated photo straightened | `__` | `__` | `__` | `__` |
-| 4. Straightened, detector trained with photo-like distortions | `__` | `__` | `__` | `__` |
+| 2. Simulated photo as taken | 0.664 (0.625 to 0.706) | 0.289 (0.259 to 0.312) | 0.843 | 0.597 |
+| 3. Simulated photo straightened | 0.778 (0.744 to 0.809) | 0.175 (0.147 to 0.198) | 0.844 | 0.730 |
+| 4. Straightened, detector trained with photo-like distortions | 0.932 (0.895 to 0.955) | 0.021 (0.011 to 0.034) | 0.837 | 0.933 |
 <!-- end measurements -->
 
 All four use the same 12 drawings, with 5 simulated photos of each. A drawing is only ever shown to
@@ -45,24 +46,28 @@ that are too narrow.
 <!-- types -->
 | Photo type | 2. Simulated photo as taken | 3. Simulated photo straightened | 4. Straightened, retrained |
 | --- | --- | --- | --- |
-| flat | `__` | `__` | `__` |
-| angle | `__` | `__` | `__` |
-| shadow | `__` | `__` | `__` |
-| far | `__` | `__` | `__` |
-| folded | `__` | `__` | `__` |
+| flat | 0.823 | 0.870 | 0.942 |
+| angle | 0.441 | 0.652 | 0.920 |
+| shadow | 0.829 | 0.845 | 0.929 |
+| far | 0.390 | 0.611 | 0.922 |
+| folded | 0.865 | 0.900 | 0.942 |
 <!-- end types -->
+
+Distance and angle do the most damage, most likely because small symbols are left with few pixels.
+A shadow or a fold matters much less. Straightening alone wins back part of the loss, and retraining
+most of it.
 
 ### AP@0.5 per class
 
 <!-- classes -->
 | Class | Symbols | 1. Clean | 2. Simulated photo | 3. Straightened | 4. Retrained |
 | --- | --- | --- | --- | --- | --- |
-| instrumentation | 350 | 0.989 | `__` | `__` | `__` |
-| inlet/outlet | 96 | 0.980 | `__` | `__` | `__` |
-| arrow | 451 | 0.977 | `__` | `__` | `__` |
-| valve | 257 | 0.977 | `__` | `__` | `__` |
-| tank | 35 | 0.919 | `__` | `__` | `__` |
-| general | 234 | 0.876 | `__` | `__` | `__` |
+| instrumentation | 350 | 0.989 | 0.808 | 0.964 | 0.977 |
+| inlet/outlet | 96 | 0.980 | 0.908 | 0.954 | 0.979 |
+| arrow | 451 | 0.977 | 0.613 | 0.835 | 0.966 |
+| valve | 257 | 0.977 | 0.552 | 0.671 | 0.967 |
+| tank | 35 | 0.919 | 0.815 | 0.833 | 0.885 |
+| general | 234 | 0.876 | 0.290 | 0.411 | 0.818 |
 <!-- end classes -->
 
 ## Reproduce
@@ -83,6 +88,9 @@ downloads about 7 MB. To make the detections yourself:
 | Move the labels onto them | `scripts/transfer_labels.py --set simulated` | laptop |
 | Straighten | `scripts/straighten_photos.py --set simulated` | laptop |
 | Find symbols | `scripts/kaggle_push.py predict_photos --simulated` | Kaggle, free GPU |
+
+The saved detections on the simulated photos were made with the same `scripts/predict.py` on an
+NVIDIA H100, because the queue for Kaggle's free GPUs was long that day.
 
 For real photos, the steps before straightening are different, and `--set simulated` is left out:
 
