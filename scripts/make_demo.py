@@ -1,12 +1,13 @@
 """Build docs/index.html: every drawing next to its photos, with a slider between the two.
 
-    python scripts/make_demo.py
+    python scripts/make_demo.py --set simulated
 
 The boxes are what the detector found (score 0.5 or higher) on the clean drawing and on the raw
 photo. Only for this page, each photo is laid over its drawing with the help of its labels. The
-detector saw the photo as it was taken.
+detector saw the photo as it was taken. For the README, one photo is also saved without the overlay.
 """
 
+import argparse
 import json
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from drawing_photos.labels import Drawing, load_folder, load_image
 from drawing_photos.transfer import apply, box_corners, upright_boxes
 
 OUT = Path("docs/demo")
+README_PHOTO = "05_angle"
 WIDTH = 1600  # pixels, enough to read a tag and small enough for a web page
 
 
@@ -39,6 +41,10 @@ def photo_to_drawing(drawing: Drawing, labels: Path) -> np.ndarray:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--set", default="", help="'simulated' for the simulated photos")
+    args = parser.parse_args()
+    photos, runs, results = (Path(p) / args.set for p in ("photos", "runs", "results"))
     OUT.mkdir(parents=True, exist_ok=True)
     kinds: dict[str, list[str]] = {}
     for drawing in load_folder(Path("data/open100")):
@@ -47,21 +53,25 @@ def main() -> None:
             clean, Path(f"results/predictions/clean/{drawing.name}.json"), np.eye(3))
         cv2.imwrite(str(OUT / f"{drawing.name}_clean.jpg"), picture, [cv2.IMWRITE_JPEG_QUALITY, 80])
         kinds[drawing.name] = []
-        for labels in sorted(Path("photos/labels").glob("*.json")):
+        for labels in sorted((photos / "labels").glob("*.json")):
             if drawing_number(labels) != int(drawing.name):
                 continue
             matrix = photo_to_drawing(drawing, labels)
-            photo = load_image(Path(f"runs/raw/{labels.stem}.jpg"))
+            photo = load_image(runs / f"raw/{labels.stem}.jpg")
+            found = results / f"predictions/raw/{labels.stem}.json"
+            if labels.stem == README_PHOTO:
+                cv2.imwrite("docs/drawing_5_angle.jpg", with_detections(photo, found, np.eye(3)),
+                            [cv2.IMWRITE_JPEG_QUALITY, 80])
             photo = cv2.warpPerspective(photo, matrix, (clean.shape[1], clean.shape[0]))
-            picture = with_detections(
-                photo, Path(f"results/predictions/raw/{labels.stem}.json"), matrix)
+            picture = with_detections(photo, found, matrix)
             kind = labels.stem.split("_")[1]
             cv2.imwrite(str(OUT / f"{drawing.name}_{kind}.jpg"), picture,
                         [cv2.IMWRITE_JPEG_QUALITY, 80])
             kinds[drawing.name].append(kind)
         print(drawing.name, *kinds[drawing.name], flush=True)
     page = Path("scripts/demo.html").read_text(encoding="utf-8")
-    Path("docs/index.html").write_text(page.replace("KINDS", json.dumps(kinds)), encoding="utf-8")
+    page = page.replace("KINDS", json.dumps(kinds)).replace("SET ", f"{args.set} ".lstrip())
+    Path("docs/index.html").write_text(page, encoding="utf-8")
 
 
 if __name__ == "__main__":

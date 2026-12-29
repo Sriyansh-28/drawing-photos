@@ -9,7 +9,8 @@ exceptions are `photos/web` and `docs/web_photos.jpg`, see the end of this page.
 Credit: PID2Graph by Jan Marius Stürmer, Marius Graumann and Tobias Koch, German Aerospace Center
 (DLR), https://zenodo.org/records/14803338. The 12 real drawings come from
 [OPEN100](https://www.open-100.com/) by the Energy Impact Center.
-Changes made here: markers added around the drawings, boxes drawn on them, printed and photographed.
+Changes made here: markers added around the drawings, boxes drawn on them, and simulated phone photos
+made of them.
 
 ## Photos in photos/web
 

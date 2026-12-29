@@ -1,7 +1,7 @@
 [project]
 name = "drawing-photos"
 version = "0.1.0"
-description = "How much worse a symbol detector gets on phone photos of engineering drawings"
+description = "How much worse a symbol detector gets on (simulated) phone photos of engineering drawings"
 requires-python = ">=3.12"
 dependencies = [
     "numpy",

@@ -1,14 +1,23 @@
 # How much worse does a symbol detector get on a photo of a drawing?
 
-On the 12 real drawings of OPEN100, mAP@0.5 falls from `__` on the clean image to `__` on a phone
-photo of the printed sheet. Straightening the photo and training with photo-like distortions
-brings it back to `__`.
+<!-- finding -->
+On the 12 real drawings of OPEN100, mAP@0.5 goes from 0.953 on the clean image to `__` on a
+simulated photo of the sheet. It is `__` once the photo is straightened, and `__` with a
+detector trained on photo-like distortions.
+<!-- end finding -->
 
-`__` marks a result that does not exist yet.
+**The photos are simulated, not real.** A script turns each drawing into a printed sheet and views
+it through a made-up phone camera. I looked for real phone photos of P&IDs with labels and
+[found none](#photos-from-the-web), and I have not taken any myself. The scripts for real photos
+are here and tested, but no result on a real photo exists yet.
 
-## The same drawing, clean and photographed
+## The same drawing, clean and as a simulated photo
 
-`__`
+| Clean | Simulated photo, taken at an angle |
+|---|---|
+| ![Drawing 5 with the symbols found](docs/demo/5_clean.jpg) | ![The same drawing as a simulated photo](docs/drawing_5_angle.jpg) |
+
+Each box is a symbol the detector found. It never trained on this drawing.
 
 ## The four measurements
 
@@ -16,13 +25,14 @@ brings it back to `__`.
 | Measurement | mAP@0.5 (range) | Drop from clean (range) | Precision | Recall |
 | --- | --- | --- | --- | --- |
 | 1. Clean drawing | 0.953 (0.921 to 0.975) |  | 0.863 | 0.965 |
-| 2. Photo as taken | `__` | `__` | `__` | `__` |
-| 3. Photo straightened | `__` | `__` | `__` | `__` |
+| 2. Simulated photo as taken | `__` | `__` | `__` | `__` |
+| 3. Simulated photo straightened | `__` | `__` | `__` | `__` |
 | 4. Straightened, detector trained with photo-like distortions | `__` | `__` | `__` | `__` |
 <!-- end measurements -->
 
-All four use the same 12 drawings. Each drawing is only ever shown to a detector that trained on
-neither the drawing nor any photo of it (three folds, 8 drawings to train on and 4 to test).
+All four use the same 12 drawings, with 5 simulated photos of each. A drawing is only ever shown to
+a detector that trained on neither the drawing nor any photo of it (three folds, 8 drawings to train
+on and 4 to test).
 The score is the mean over the six classes with at least 20 examples. Pumps are left out of it,
 because there are only 16. Precision and recall are for detections with a score of 0.5 or more.
 
@@ -33,7 +43,7 @@ that are too narrow.
 ### mAP@0.5 per photo type
 
 <!-- types -->
-| Photo type | 2. Photo as taken | 3. Photo straightened | 4. Straightened, retrained |
+| Photo type | 2. Simulated photo as taken | 3. Simulated photo straightened | 4. Straightened, retrained |
 | --- | --- | --- | --- |
 | flat | `__` | `__` | `__` |
 | angle | `__` | `__` | `__` |
@@ -45,7 +55,7 @@ that are too narrow.
 ### AP@0.5 per class
 
 <!-- classes -->
-| Class | Symbols | 1. Clean | 2. Photo | 3. Straightened | 4. Retrained |
+| Class | Symbols | 1. Clean | 2. Simulated photo | 3. Straightened | 4. Retrained |
 | --- | --- | --- | --- | --- | --- |
 | instrumentation | 350 | 0.989 | `__` | `__` | `__` |
 | inlet/outlet | 96 | 0.980 | `__` | `__` | `__` |
@@ -69,31 +79,38 @@ downloads about 7 MB. To make the detections yourself:
 |---|---|---|
 | Get the training data | `scripts/kaggle_push.py prepare_data` | Kaggle, no GPU |
 | Train | `scripts/kaggle_push.py train`, also with `--photo-like` | Kaggle, free GPU |
-| Print sheets with markers | `scripts/make_print_sheets.py` | laptop |
-| Take the photos | [photo guide](docs/photo_guide.md) | |
-| Strip metadata, move the labels | `scripts/import_photos.py`, `scripts/transfer_labels.py` | laptop |
-| Check 100 boxes by eye | `scripts/check_labels.py` | laptop |
-| Straighten | `scripts/straighten_photos.py` | laptop |
+| Make the simulated photos | `scripts/simulate_photos.py` | laptop |
+| Move the labels onto them | `scripts/transfer_labels.py --set simulated` | laptop |
+| Straighten | `scripts/straighten_photos.py --set simulated` | laptop |
 | Find symbols | `scripts/kaggle_upload.py`, `scripts/kaggle_push.py predict_photos` | Kaggle, free GPU |
-| Pack the photo set with its card | `scripts/pack_photos.py` | laptop |
+
+For real photos, the steps before straightening are different, and `--set simulated` is left out:
+
+| Step | Command |
+|---|---|
+| Print sheets with markers | `scripts/make_print_sheets.py` |
+| Take the photos | [photo guide](docs/photo_guide.md) |
+| Strip metadata, move the labels | `scripts/import_photos.py`, `scripts/transfer_labels.py` |
+| Check 100 boxes by eye | `scripts/check_labels.py` |
+| Pack the photo set with its card | `scripts/pack_photos.py` |
 
 ## How the photos got their labels
 
-Every sheet was printed with 16 ArUco markers around the drawing. The markers in a photo give the
-homography from the drawing to the photo, and that moves every labelled box onto the photo. A
-folded sheet gets one homography for each half.
+Every sheet has 16 ArUco markers around the drawing. The markers in a photo give the homography
+from the drawing to the photo, and that moves every labelled box onto the photo. A folded sheet
+gets one homography for each half. The simulated photos go through the same steps as real ones
+would.
 
-- **Leftover error:** each marker is predicted from the other 15. The worst error is `__` mm on
-  paper, and the median photo has `__` mm ([every photo](results/transfer_error.csv)).
-- **Checked by a person:** `__` of 100 random boxes were accepted.
+<!-- transfer -->
+- **Leftover error:** each marker is predicted from the others. The worst marker of all 60 photos
+  is off by 0.135 mm on paper (`01_angle`). In half of the photos the worst marker is off by
+  0.068 mm or less ([every photo](results/simulated/transfer_error.csv)).
+- **Error of the boxes:** the simulator knows where every box really is. The worst moved box still
+  overlaps its true place with an IoU of 0.813.
+<!-- end transfer -->
+- **Not checked by a person.** Real photos need that check, because nobody knows the true places.
 - **The detector never sees the markers.** They are painted over first. Straightening uses the
   edges of the page, because a drawing on a real site has no markers.
-
-## Reading tags
-
-100 instrument tags were typed by hand and read by machine with RapidOCR. The reader is told where
-each symbol is, so this measures reading only. Read exactly right: `__` on the clean drawings and
-`__` on the photos.
 
 ## The detector
 
@@ -129,7 +146,8 @@ real drawings and half from generated ones in the same dataset.
   has no P&IDs, and no clean version of each drawing to compare with.
 
 I found no public set of phone photos of P&IDs with labelled symbols as of 29 December 2026. This
-repo adds a small one: 60 phone photos of 12 real drawings with checked labels.
+repo does not fill that gap yet. It adds the clean baseline, a test on simulated photos of the 12
+real drawings, and the tools to repeat it with real ones.
 
 ## Photos from the web
 
@@ -146,15 +164,21 @@ compare with.
 
 ## What this does not show
 
+- **It says nothing certain about real photos.** The camera, the paper and the light are
+  [my assumptions](drawing_photos/simulate.py). There is no crumpled paper, no glare, no smudged
+  print, no motion blur, and no phone software that sharpens the picture.
+- **Measurement 4 is likely too kind.** The detector trained on distortions made by software, and
+  the test photos are made by software too, by the same author. The two are separate code, but they
+  share ideas such as blur, tilt and shadow.
 - **12 drawings from one project is a small test.** They share one drawing style. Another
   company's drawings could give quite different numbers.
-- **One phone and one printer** were used, by one person. Phone: `__`. Photos of a screen instead
-  of paper: `__`.
 - **The clean score is high partly because of that shared style.** The detector trained on 8
   drawings from the same project.
 - **Some labels are debatable.** On drawing 5 the dataset calls the FE flow meters `pump` and the
   real pumps `tank`. I kept the labels as published.
 - **A4 only.** Real sheets are often A1 or A3, with more detail in one photo.
+- **Reading the tags is not measured.** The script is there (`scripts/read_tags.py`), but it needs
+  about 100 tags typed by a person to compare with.
 
 ## Licence and credit
 
